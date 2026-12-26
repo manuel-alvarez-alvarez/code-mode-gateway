@@ -28,6 +28,9 @@
 //   BENCH_TIMEOUT  seconds allowed per run (default 600)
 //   BENCH_MODES    "off", "on" or "off,on" (default: both)
 //   BENCH_DEBUG    set to 1 to print every script the model writes and its result
+//   BENCH_GATEWAY_URL    measure a deployed gateway instead of the local code: code mode "on" then goes
+//                        through this URL, with the wrapping settings deployed there (BENCH_PATTERN is ignored)
+//   BENCH_GATEWAY_TOKEN  the deployed gateway's GATEWAY_TOKEN, when it has one
 import { Bench } from "tinybench";
 import { sseEvents } from "../src/anthropic/sse.ts";
 import { canonical, extractResult, RESULT_MARKER } from "./answers.ts";
@@ -41,6 +44,8 @@ const PATTERN = Deno.env.get("BENCH_PATTERN") ?? "^(Read|Bash|mcp__shop__.*)$";
 const MODES = (Deno.env.get("BENCH_MODES") ?? "off,on").split(",").filter((m): m is "off" | "on" =>
   m === "off" || m === "on"
 );
+const REMOTE = Deno.env.get("BENCH_GATEWAY_URL")?.replace(/\/+$/, "");
+const REMOTE_TOKEN = Deno.env.get("BENCH_GATEWAY_TOKEN");
 const TIMEOUT_MS = Number(Deno.env.get("BENCH_TIMEOUT") ?? 600) * 1000;
 
 // Claude Code is limited to these two built-in tools so both modes have the
@@ -267,7 +272,7 @@ console.log = (...args: unknown[]) => {
   print(...args);
 };
 
-function startGateway(env: Record<string, string>): Gateway {
+function startGateway(env: Record<string, string>, upstreamHeaders: Record<string, string> = {}): Gateway {
   const pendingReads: Promise<void>[] = [];
   const gw: Gateway = {
     port: 0,
@@ -313,7 +318,9 @@ function startGateway(env: Record<string, string>): Gateway {
   };
 
   const meteredFetch = (async (input: any, init?: any) => {
-    const response = await fetch(input, init);
+    const headers = new Headers(init?.headers);
+    for (const [name, value] of Object.entries(upstreamHeaders)) headers.set(name, value);
+    const response = await fetch(input, { ...init, headers });
     const path = new URL(String(input)).pathname;
     if (init?.method !== "POST" || path !== "/v1/messages" || !response.ok || !response.body) return response;
     let model = "unknown";
@@ -362,7 +369,8 @@ async function runClaude(task: Task, mode: "off" | "on", gw: Gateway): Promise<R
   // when the benchmark itself is started from inside a Claude Code session.
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(Deno.env.toObject())) {
-    if (!key.startsWith("CLAUDE") && key !== "ANTHROPIC_BASE_URL") env[key] = value;
+    // The gateway token stays out too: the session has a shell and no use for it.
+    if (!key.startsWith("CLAUDE") && key !== "ANTHROPIC_BASE_URL" && key !== "BENCH_GATEWAY_TOKEN") env[key] = value;
   }
   env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${gw.port}`;
 
@@ -478,15 +486,43 @@ if (Deno.args.includes("--list")) {
   Deno.exit(0);
 }
 
+if (REMOTE) {
+  // Checked before any paid session starts: a deployed gateway with code mode
+  // off would silently produce a comparison of pass-through with pass-through.
+  const health = await fetch(`${REMOTE}/__gateway/health`).then((r) => r.json()).catch(() => null);
+  const problem = !health?.ok
+    ? "its health endpoint did not answer"
+    : !health.code_mode
+    ? "code mode is off there"
+    : health.access_token_required && !REMOTE_TOKEN
+    ? "it requires a token; set BENCH_GATEWAY_TOKEN"
+    : null;
+  if (problem) {
+    print(`Cannot benchmark ${REMOTE}: ${problem}.`);
+    Deno.exit(1);
+  }
+}
+
 const gateways = {
   off: startGateway({ CODE_MODE: "off" }),
-  on: startGateway({
-    CODE_MODE: "on",
-    CODE_MODE_TOOL_PATTERN: PATTERN,
-    CODE_MODE_DEBUG: Deno.env.get("BENCH_DEBUG") ? "1" : "0",
-  }),
+  // For a deployed gateway the local one is a plain pass-through in front of
+  // it, so usage is still read here, from the totals the deployed gateway
+  // reports to its client. Its scripts and logs are not visible from here.
+  on: REMOTE
+    ? startGateway(
+      { CODE_MODE: "off", UPSTREAM_URL: REMOTE },
+      REMOTE_TOKEN ? { "x-gateway-token": REMOTE_TOKEN } : {},
+    )
+    : startGateway({
+      CODE_MODE: "on",
+      CODE_MODE_TOOL_PATTERN: PATTERN,
+      CODE_MODE_DEBUG: Deno.env.get("BENCH_DEBUG") ? "1" : "0",
+    }),
 };
-print(`tasks=${tasks.map((t) => t.id).join(",")} runs=${RUNS} model=${MODEL ?? "(claude default)"} wrap=${PATTERN}`);
+print(
+  `tasks=${tasks.map((t) => t.id).join(",")} runs=${RUNS} model=${MODEL ?? "(claude default)"} ` +
+    (REMOTE ? `gateway=${REMOTE}` : `wrap=${PATTERN}`),
+);
 
 // One benchmark per task and mode. `time: 0` with a fixed iteration count and
 // no warm-up means exactly RUNS sessions each; runs are sequential because
@@ -505,7 +541,7 @@ for (const task of tasks) {
           `${r.seconds.toFixed(0)}s, ${r.main.calls} model calls, in ${fmt(totalIn(r.main))} / out ${
             fmt(r.main.output)
           }` +
-          (mode === "on" ? `, ${r.scripts} scripts` : "") +
+          (mode === "on" && !REMOTE ? `, ${r.scripts} scripts` : "") +
           (r.error ? `\n    ${r.error}` : "") +
           (r.ok ? "" : `\n    expected ${canonical(task.expected)}\n    got      ${r.result ?? "no RESULT line"}`),
       );
@@ -548,7 +584,7 @@ for (const task of tasks) {
     const b = median(costs(on));
     print(`cost reported by Claude Code: $${a.toFixed(4)} -> $${b.toFixed(4)} (${change(a, b)})`);
   }
-  print(`tool output withheld from the model: ${fmt(median(on.map((r) => r.withheldChars)))} characters`);
+  if (!REMOTE) print(`tool output withheld from the model: ${fmt(median(on.map((r) => r.withheldChars)))} characters`);
 
   const correct = (rs: RunResult[]) => `${rs.filter((r) => r.ok).length}/${rs.length} correct`;
   let verdict = `answers: off ${correct(off)}, on ${correct(on)}`;
@@ -569,7 +605,11 @@ await Deno.mkdir(outDir, { recursive: true });
 const file = `${outDir}/${new Date().toISOString().replaceAll(":", "-").slice(0, 19)}.json`;
 await Deno.writeTextFile(
   file,
-  JSON.stringify({ model: MODEL ?? null, pattern: PATTERN, runs: RUNS, results }, null, 2),
+  JSON.stringify(
+    { model: MODEL ?? null, pattern: REMOTE ? null : PATTERN, gateway: REMOTE ?? null, runs: RUNS, results },
+    null,
+    2,
+  ),
 );
 print(`\nFull results, including each answer: ${file}`);
 

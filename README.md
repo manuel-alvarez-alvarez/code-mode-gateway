@@ -59,6 +59,7 @@ mise run bench                                    # every task, both modes
 mise run bench -- shop-tickets shop-big-orders    # only these tasks
 mise run bench -- --list                          # show tasks and expected answers; runs nothing
 BENCH_MODES=on mise run bench -- shop-tickets     # one task, one mode
+BENCH_GATEWAY_URL=https://… mise run bench        # code mode on goes through a deployed gateway
 ```
 
 Results on Sonnet, as the **median of three runs** per task and mode (42 Claude Code sessions). Every answer was correct, and identical with code mode off and on. "Input" is all input tokens, cached and uncached.
@@ -161,7 +162,7 @@ All settings are environment variables (script variables on the edge platform).
 | `CODE_MODE_DEBUG` | unset | `1` logs every script and its result. |
 | `GATEWAY_TOKEN` | unset | When set, every request must carry it in an `x-gateway-token` header. |
 
-Benchmark settings (`BENCH_RUNS`, `BENCH_MODEL`, `BENCH_TASKS`, `BENCH_MODES`, `BENCH_PATTERN`, `BENCH_TIMEOUT`, `BENCH_DEBUG`) are described at the top of `bench/run.ts`.
+Benchmark settings (`BENCH_RUNS`, `BENCH_MODEL`, `BENCH_TASKS`, `BENCH_MODES`, `BENCH_PATTERN`, `BENCH_TIMEOUT`, `BENCH_DEBUG`, `BENCH_GATEWAY_URL`, `BENCH_GATEWAY_TOKEN`) are described at the top of `bench/run.ts`.
 
 ## Restricting who can use the gateway
 
