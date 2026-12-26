@@ -1,0 +1,41 @@
+name: Deploy to bunny.net
+
+# Manual only: run it from the Actions tab or with `gh workflow run deploy.yml`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deploys at once, and never cancel one halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Add required reviewers to this environment in the repository settings
+    # to require an approval before each deploy.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5
+
+      - name: Build bundle
+        run: mise run bundle
+
+      # bunny's own action, pinned to a commit (main as of 2026-10-12) so a
+      # change upstream cannot alter what runs with the deploy key.
+      - name: Upload and publish
+        uses: BunnyWay/actions/deploy-script@931a74b9c45ea9f9f01435fbbf1649830e67d3b3
+        with:
+          script_id: ${{ secrets.BUNNY_SCRIPT_ID }}
+          deploy_key: ${{ secrets.BUNNY_DEPLOY_KEY }}
+          file: dist/index.js

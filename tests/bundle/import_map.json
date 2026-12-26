@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@bunny.net/edgescript-sdk": "./sdk-stub.ts"
+  }
+}

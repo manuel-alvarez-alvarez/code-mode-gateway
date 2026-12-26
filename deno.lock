@@ -1,0 +1,65 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@std/assert@1": "1.0.19",
+    "jsr:@std/internal@^1.0.12": "1.0.14",
+    "npm:@bunny.net/edgescript-sdk@0.13": "0.13.0",
+    "npm:tinybench@5": "5.1.0"
+  },
+  "jsr": {
+    "@std/assert@1.0.19": {
+      "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
+      "dependencies": [
+        "jsr:@std/internal"
+      ]
+    },
+    "@std/internal@1.0.14": {
+      "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
+    }
+  },
+  "npm": {
+    "@bunny.net/edgescript-sdk@0.13.0": {
+      "integrity": "sha512-rxYkjhEg40t/NaDy65S3CRbUuCdlWwz5MakZrZrA3SACzJWLaXRUVEW3WdmQ8hzCLGTY/nmKzo3gWxQfzb+VXA==",
+      "dependencies": [
+        "@hono/node-server",
+        "hono"
+      ]
+    },
+    "@hono/node-server@1.19.20_hono@4.13.28": {
+      "integrity": "sha512-b9Pd/OQ0/jmr0G1ai8plJ2DIYopm+7sKq6c5SVw7prr70dTObLso9lPIstkZuz3FXT4U4bD82bYY6/pwfIUsng==",
+      "dependencies": [
+        "hono"
+      ]
+    },
+    "hono@4.13.28": {
+      "integrity": "sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw=="
+    },
+    "tinybench@5.1.0": {
+      "integrity": "sha512-LXKNtFualiKOm6gADe1UXPtf8+Nfn1CtPMEHAT33Fd2YjQatrujkDcK0+4wRC1X6t7fxUDXUs6BsvuIgfkDgDg=="
+    }
+  },
+  "remote": {
+    "https://esm.sh/@jitl/quickjs-ffi-types@0.31.0/es2022/quickjs-ffi-types.mjs": "963220f5b209e6a89586c995831a212aa9be730d4eed87a420196d9e26badbfe",
+    "https://esm.sh/@jitl/quickjs-singlefile-mjs-release-sync@0.31.0/es2022/dist/emscripten-module-VHMWRAJ2.mjs": "8d3e4f2fd6682dbed4f5b44e2ed722b3cbacaa72c49451ad2395398a25a0ef9e",
+    "https://esm.sh/@jitl/quickjs-singlefile-mjs-release-sync@0.31.0/es2022/ffi.mjs": "6d92d6cdb43867ecc5f0a78711c98163c767b41854a524c4ac1c9d8d157c2a4e",
+    "https://esm.sh/@jitl/quickjs-singlefile-mjs-release-sync@0.31.0/es2022/quickjs-singlefile-mjs-release-sync.mjs": "9e297df2adf2cb32f64d4f9914e0530df59a62cfe85fe834558b4d815ada793f",
+    "https://esm.sh/@jitl/quickjs-singlefile-mjs-release-sync@0.31.0?target=es2022": "874f5d6b8620ab2ce57ba8522dd5d3e58fa39f95ce473c421168fb9b262b7365",
+    "https://esm.sh/node/async_hooks.mjs": "b7862dbfba8bbbca956f19e4e08280b529e4b27468779775a9093aef8c92dc1d",
+    "https://esm.sh/node/buffer.mjs": "64fb61aa5f48644d685f9ceabedba60ea6b5d6ce03dac1943e863d00d9e574f3",
+    "https://esm.sh/node/events.mjs": "4c6150b88c1444aa1fe9331013e3f37eda9836206f629f7f3ae8f3743dd90fa8",
+    "https://esm.sh/node/module.mjs": "58149355163c52ed774b56a81d46cb4ddeea6f9be07f27959ff7c33f185fbca6",
+    "https://esm.sh/node/process.mjs": "79bdd29eef537eee63ba8ef06a00a9579a6a99efc4ba391807e017049ecfe452",
+    "https://esm.sh/node/tty.mjs": "c66ff4b406bad449bfb2ced355f15badf16f4d9e035d2d300e33b5aeee64e3be",
+    "https://esm.sh/quickjs-emscripten-core@0.31.0/es2022/dist/module-6F3E5H7Y.mjs": "a166c0e6ca0d3fd196fe662f71fe236eb36961ed2347ba6a80164bab3fa44da3",
+    "https://esm.sh/quickjs-emscripten-core@0.31.0/es2022/dist/module-asyncify-R6PWJ6ZV.mjs": "3be08a8e8a911762757f9f3af76923d63d7c91b59d306c1af7b8df4e9eebd7d6",
+    "https://esm.sh/quickjs-emscripten-core@0.31.0/es2022/quickjs-emscripten-core.mjs": "237da1f30392d8ea3aaf592a0acde74e5079df5aca2bcf245b6f90d9eef90589",
+    "https://esm.sh/quickjs-emscripten-core@0.31.0?target=es2022": "645f310a4974fb2f7172231b240d65981bac6e3e825b929ea687f62014738c71"
+  },
+  "workspace": {
+    "dependencies": [
+      "jsr:@std/assert@1",
+      "npm:@bunny.net/edgescript-sdk@0.13",
+      "npm:tinybench@5"
+    ]
+  }
+}

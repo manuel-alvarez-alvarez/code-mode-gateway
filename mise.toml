@@ -1,0 +1,38 @@
+# Tools and tasks for the gateway. `mise install` fetches the tools;
+# `mise tasks` lists the tasks; `mise run <task>` runs one.
+
+[tools]
+# The same Deno version bunny.net Edge Scripting runs.
+deno = "2.7.14"
+
+[tasks.check]
+description = "Static checks: formatting, lint and types"
+run = [
+  "deno fmt --check",
+  "deno lint",
+  "deno check --frozen src tests bench",
+]
+
+[tasks.fmt]
+description = "Reformat the code in place"
+run = "deno fmt"
+
+[tasks.test]
+description = "Run the gateway tests against a simulated model"
+run = "deno test --frozen --allow-net=esm.sh,jsr.io --allow-import tests/"
+
+[tasks.dev]
+description = "Run the gateway locally on http://127.0.0.1:8080"
+run = "deno run --allow-net --allow-env --allow-import --allow-read src/main.ts"
+
+[tasks.bundle]
+description = "Build dist/index.js, the single file bunny runs, and smoke-test it"
+run = [
+  "deno bundle --frozen --external @bunny.net/edgescript-sdk -o dist/index.js src/main.ts",
+  # Runs the built file with a stub for the platform SDK and no network access.
+  "deno run --no-config --no-lock --import-map=tests/bundle/import_map.json --allow-read=dist,tests/bundle --allow-env tests/bundle/smoke.ts",
+]
+
+[tasks.bench]
+description = "Benchmark Claude Code with code mode off and on (uses your Claude subscription)"
+run = "deno run --allow-net --allow-env --allow-import --allow-read --allow-write=bench/results --allow-run=claude bench/run.ts"
