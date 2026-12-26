@@ -61,28 +61,33 @@ mise run bench -- --list                          # show tasks and expected answ
 BENCH_MODES=on mise run bench -- shop-tickets     # one task, one mode
 ```
 
-Results from **one run per cell** on Sonnet. They show the direction; run `BENCH_RUNS=5` or more before quoting figures.
+Results on Sonnet, as the **median of three runs** per task and mode (42 Claude Code sessions). Every answer was correct, and identical with code mode off and on. "Input" is all input tokens, cached and uncached.
 
 Tasks over an MCP server with verbose JSON results (about 43,000 characters per `list_orders` call):
 
-| Task | Input tokens | Output tokens | Cost reported by Claude Code |
-|---|---|---|---|
-| Big open orders for one customer | 25,663 → 9,565 (−63%) | 555 → 194 | $0.091 → $0.022 (−76%) |
-| Best of six customers by closed orders | 110,565 → 21,214 (−81%) | 2,768 → 1,002 | $0.439 → $0.021 (−95%) |
-| Unresolved tickets for one customer | 20,571 → 9,674 (−53%) | 207 → 227 | $0.053 → $0.007 (−87%) |
-| Top product across eight customers | 144,503 → 28,779 (−80%) | 3,718 → 849 | $0.584 → $0.024 (−96%) |
+| Task | Input tokens | Output tokens | Seconds | Cost reported by Claude Code |
+|---|---|---|---|---|
+| Big open orders for one customer | 32,007 → 16,211 (−49%) | 522 → 243 (−53%) | 6 → 4 | $0.0087 → $0.0059 (−33%) |
+| Best of six customers by closed orders | 116,909 → 17,020 (−85%) | 3,312 → 303 (−91%) | 21 → 4 | $0.0449 → $0.0097 (−78%) |
+| Unresolved tickets for one customer | 26,909 → 16,035 (−40%) | 220 → 265 (+20%) | 4 → 4 | $0.0049 → $0.0043 (−13%) |
+| Top product across eight customers | 150,831 → 24,833 (−84%) | 4,224 → 476 (−89%) | 25 → 6 | $0.0573 → $0.0105 (−82%) |
 
 Tasks over this repository using `Bash` and `Read`:
 
-| Task | Input tokens | Cost reported by Claude Code |
-|---|---|---|
-| List every environment variable read | 39,056 → 19,959 (−49%) | $0.098 → $0.032 (−67%) |
-| Table of exported functions | 38,062 → 81,958 (+115%) | $0.089 → $0.154 (+73%) |
-| Three largest files by line count | 12,891 → 29,354 (+128%) | $0.030 → $0.038 (+27%) |
+| Task | Input tokens | Output tokens | Seconds | Cost reported by Claude Code |
+|---|---|---|---|---|
+| Three largest files by line count | 29,286 → 26,074 (−11%) | 601 → 804 (+34%) | 7 → 8 | $0.0115 → $0.0158 (+38%) |
+| List every environment variable read | 31,545 → 29,523 (−6%) | 1,172 → 1,241 (+6%) | 10 → 10 | $0.0245 → $0.0303 (+24%) |
+| Table of exported functions | 67,078 → 62,783 (−6%) | 1,307 → 1,755 (+34%) | 11 → 14 | $0.1298 → $0.1261 (−3%) |
 
-All answers were correct in both modes. These runs predate the structured `RESULT` check and were verified by pattern matching.
+How to read these:
 
-Code mode pays off when tools return large structured data that needs filtering or aggregating. It costs more when the model needs to read the raw content itself, such as source code, or when one small command already answers the question. For that reason, wrap MCP and API-style tools and leave shell and file tools alone:
+- **The saving grows with the amount of data.** The two tasks that aggregate across several customers kept 220,000 and 587,000 characters of tool output away from the model, and were four to five times faster.
+- **Shell and file tasks gain almost nothing.** Input drops by 6 to 11%, but the model writes more (a script is longer than a command), and two of the three tasks cost more.
+- **Costs are low in both modes because of prompt caching.** The benchmark repeats the same sessions, so most input is read from cache at a tenth of the normal price. On a first, uncached run the absolute costs are several times higher and the difference between the modes is larger.
+- **Three runs on one model is a small sample.** Use `BENCH_RUNS` and `BENCH_MODEL` to repeat it.
+
+Code mode pays off when tools return large structured data that needs filtering or aggregating. It does not when the model needs to read the raw content itself, such as source code, or when one small command already answers the question. For that reason, wrap MCP and API-style tools and leave shell and file tools alone:
 
 ```
 CODE_MODE_TOOL_PATTERN=^mcp__
